@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Суд над котами 🐈</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #11111b;
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: #181825;
+            border-bottom: 1px solid #313244;
+        }
+
+        header h1 {
+            font-size: 32px;
+            color: #cba6f7;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #a6adc8;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .panel {
+            background: #1e1e2e;
+            border: 1px solid #313244;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            color: #cba6f7;
+            margin-bottom: 20px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 13px;
+            margin-bottom: 12px;
+            background: #11111b;
+            border: 1px solid #45475a;
+            border-radius: 8px;
+            color: white;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #cba6f7;
+        }
+
+        button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.8;
+            transform: translateY(-2px);
+        }
+
+        .create-btn {
+            background: #cba6f7;
+            color: #11111b;
+            width: 100%;
+        }
+
+        .verdict-btn {
+            background: #a6e3a1;
+            color: #11111b;
+        }
+
+        .delete-btn {
+            background: #f38ba8;
+            color: #11111b;
+        }
+
+        .cases {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 15px;
+        }
+
+        .case-card {
+            background: #181825;
+            border: 1px solid #45475a;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .case-card h3 {
+            color: #f5c2e7;
+            margin-bottom: 12px;
+        }
+
+        .case-card p {
+            color: #bac2de;
+            margin-bottom: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            background: #45475a;
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin: 8px 0 14px;
+            font-size: 13px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        #message {
+            margin-top: 15px;
+            color: #a6e3a1;
+        }
+
+        .empty {
+            color: #a6adc8;
+            text-align: center;
+            padding: 25px;
+        }
+
+        footer {
+            text-align: center;
+            color: #6c7086;
+            padding: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>⚖️ Суд над котами</h1>
+    <p>Верховный мяукающий суд. Справедливость для каждого хвостатого!</p>
+</header>
+
+<div class="container">
+
+    <section class="panel">
+        <h2>📜 Открыть судебное дело</h2>
+
+        <form id="caseForm">
+            <input
+                type="text"
+                id="catName"
+                placeholder="Имя кота"
+                maxlength="50"
+                required
+            >
+
+            <input
+                type="text"
+                id="crime"
+                placeholder="Совершённое преступление"
+                maxlength="200"
+                required
+            >
+
+            <textarea
+                id="evidence"
+                placeholder="Улики (каждая с новой строки)"
+            ></textarea>
+
+            <button class="create-btn" type="submit">
+                ⚖️ Создать дело
+            </button>
+        </form>
+
+        <p id="message"></p>
+    </section>
+
+    <section class="panel">
+        <h2>🐈 Судебный архив</h2>
+        <div id="cases" class="cases">
+            <p class="empty">Загрузка судебных дел...</p>
+        </div>
+    </section>
+
+</div>
+
+<footer>
+    © 2026 Верховный мяукающий суд 🐾
+</footer>
+
+<script>
+    const API = "http://127.0.0.1:8000";
+
+    const casesContainer = document.getElementById("cases");
+    const message = document.getElementById("message");
+
+    async function loadCases() {
+        try {
+            const response = await fetch(`${API}/cases`);
+
+            if (!response.ok) {
+                throw new Error("Не удалось получить дела");
+            }
+
+            const data = await response.json();
+
+            casesContainer.innerHTML = "";
+
+            if (data.cases.length === 0) {
+                casesContainer.innerHTML =
+                    '<p class="empty">Судебных дел пока нет 🐾</p>';
+                return;
+            }
+
+            data.cases.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "case-card";
+
+                const title = document.createElement("h3");
+                title.textContent = `🐱 ${item.cat_name} (#${item.id})`;
+
+                const crime = document.createElement("p");
+                crime.textContent = `Преступление: ${item.crime}`;
+
+                const evidence = document.createElement("p");
+                evidence.textContent =
+                    `Улики: ${item.evidence.length
+                        ? item.evidence.join(", ")
+                        : "Не представлены"}`;
+
+                const status = document.createElement("span");
+                status.className = "status";
+                status.textContent = `Вердикт: ${item.verdict}`;
+
+                const punishment = document.createElement("p");
+                punishment.textContent =
+                    `Наказание: ${item.punishment ?? "Ожидается"}`;
+
+                const actions = document.createElement("div");
+                actions.className = "actions";
+
+                if (item.verdict === "Ожидает суда") {
+                    const verdictBtn = document.createElement("button");
+                    verdictBtn.className = "verdict-btn";
+                    verdictBtn.textContent = "⚖️ Судить";
+                    verdictBtn.onclick = () => giveVerdict(item.id);
+                    actions.appendChild(verdictBtn);
+                }
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "delete-btn";
+                deleteBtn.textContent = "🗑 Удалить";
+                deleteBtn.onclick = () => deleteCase(item.id);
+
+                actions.appendChild(deleteBtn);
+
+                card.append(
+                    title,
+                    crime,
+                    evidence,
+                    status,
+                    punishment,
+                    actions
+                );
+
+                casesContainer.appendChild(card);
+            });
+
+        } catch (error) {
+            casesContainer.textContent =
+                "Ошибка подключения к серверу: " + error.message;
+        }
+    }
+
+    document.getElementById("caseForm").addEventListener(
+        "submit",
+        async (event) => {
+            event.preventDefault();
+
+            const catName = document.getElementById("catName").value.trim();
+            const crime = document.getElementById("crime").value.trim();
+
+            const evidence = document.getElementById("evidence")
+                .value
+                .split("\n")
+                .map(item => item.trim())
+                .filter(Boolean);
+
+            try {
+                const response = await fetch(`${API}/cases`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        cat_name: catName,
+                        crime: crime,
+                        evidence: evidence
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Ошибка создания дела");
+                }
+
+                message.textContent = "✅ " + data.message;
+
+                event.target.reset();
+                await loadCases();
+
+            } catch (error) {
+                message.textContent = "❌ " + error.message;
+            }
+        }
+    );
+
+    async function giveVerdict(id) {
+        try {
+            const response = await fetch(
+                `${API}/cases/${id}/verdict`,
+                { method: "POST" }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Ошибка суда");
+            }
+
+            alert(
+                `⚖️ ВЕРХОВНЫЙ МЯУКАЮЩИЙ СУД\n\n` +
+                `Кот: ${data.cat}\n` +
+                `Вердикт: ${data.verdict}\n` +
+                `Наказание: ${data.punishment}`
+            );
+
+            await loadCases();
+
+        } catch (error) {
+            alert("❌ " + error.message);
+        }
+    }
+
+    async function deleteCase(id) {
+        if (!confirm("Удалить это судебное дело?")) return;
+
+        try {
+            const response = await fetch(
+                `${API}/cases/${id}`,
+                { method: "DELETE" }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Ошибка удаления");
+            }
+
+            message.textContent = "✅ " + data.message;
+            await loadCases();
+
+        } catch (error) {
+            message.textContent = "❌ " + error.message;
+        }
+    }
+
+    loadCases();
+</script>
+
+</body>
+</html>
